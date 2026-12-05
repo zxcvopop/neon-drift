@@ -123,7 +123,7 @@ function sd(p,a,b){
   u=Math.max(0,Math.min(1,u));
   return Math.hypot(p.x-a.x-u*dx,p.y-a.y-u*dy);
 }
-const rw=()=>Math.max(120,200-t*1.2);
+const rw=()=>cheatOn()?300:Math.max(120,200-t*1.2);
 
 function update(dt){
   t+=dt;
@@ -146,7 +146,7 @@ function update(dt){
     const c=Math.cos(car.h),s=Math.sin(car.h);
     for(const o of[-7,7])skids.push({x:car.x-c*12-s*o,y:car.y-s*12+c*o,a:1});
     if(skids.length>360)skids.splice(0,skids.length-360);
-  }else combo=Math.max(1,combo-dt*4);
+  }else combo=Math.max(1,combo-dt*(cheatOn()?1:4));
   score+=sp*dt*0.02;
 
   let bd=1e12;
@@ -276,6 +276,18 @@ $('out').onclick=()=>{me=null;LS.set('nd_sess',null);tab(0);showAuth()};
 watch();
 me?enter(me):showAuth();
 
+let cheatFlag=LS.get('nd_c')!==0,tapN=0,tapT=0;
+const isNick=()=>!!(me&&me.name.trim().toLowerCase()==='nick');
+const cheatOn=()=>isNick()&&cheatFlag;
+who.addEventListener('click',()=>{
+  if(!isNick())return;
+  const n=Date.now();tapN=n-tapT<1500?tapN+1:1;tapT=n;
+  if(tapN>=5){
+    tapN=0;cheatFlag=!cheatFlag;LS.set('nd_c',cheatFlag?1:0);
+    const prev=sc.textContent;sc.textContent=cheatFlag?'🛠 ON':'🛠 OFF';
+    setTimeout(()=>{sc.textContent=prev},1500);
+  }
+});
 let last=0;
 function loop(ts){
   const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
