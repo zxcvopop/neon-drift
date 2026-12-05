@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Drift</title>
+<style>
+:root{--bg:#0b0d1a;--fg:#f4f6ff;--pink:#ff3d81;--cyan:#27e1ff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0d1a;--fg:#f4f6ff}}
+:root[data-theme="dark"]{--bg:#0b0d1a;--fg:#f4f6ff}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Sans Thai",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{position:relative}
+canvas{display:block;width:100%;height:100%}
+[hidden]{display:none!important}
+#ov{position:absolute;inset:0;display:flex;overflow-y:auto;touch-action:pan-y;background:rgba(11,13,26,.84)}
+.scr{margin:auto;width:100%;max-width:380px;padding:22px 20px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+h1{margin:0;font-size:42px;font-style:italic;font-weight:800;letter-spacing:1px;color:var(--cyan);text-shadow:0 0 18px var(--cyan),3px 3px 0 var(--pink)}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.go{padding:13px 34px;border-radius:999px;background:var(--pink);font-weight:700;font-size:18px;box-shadow:0 0 20px var(--pink)}
+.tabs{display:flex;gap:6px;background:rgba(255,255,255,.07);padding:4px;border-radius:999px}
+.tabs button{background:none;padding:8px 18px;border-radius:999px;font-weight:600;opacity:.6}
+.tabs .on{background:var(--cyan);color:#0b0d1a;opacity:1}
+.f{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.f p{margin:0;font-size:14px;line-height:1.5}
+input{width:100%;box-sizing:border-box;padding:13px 16px;border-radius:12px;border:1.5px solid var(--cyan);background:rgba(255,255,255,.06);color:var(--fg);font:inherit;font-size:16px;text-align:center;user-select:text;-webkit-user-select:text;outline:none}
+#cv{font:800 40px/1 ui-monospace,monospace;letter-spacing:6px;color:var(--cyan);text-shadow:0 0 14px var(--cyan);padding:14px 10px;border:2px dashed var(--cyan);border-radius:14px;width:100%;box-sizing:border-box}
+#msg{min-height:20px;color:#ff8fb3;font-size:14px}
+#sc{font-size:22px;font-weight:700}
+#who,#note,#ds{font-size:13px;color:#9aa3d6;line-height:1.5;margin:0}
+.lk{background:none;color:#9aa3d6;text-decoration:underline;font-size:13px}
+#lb{list-style:none;margin:6px 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:7px}
+.r{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14px;color:#aab3e0;position:relative;overflow:hidden;text-align:left}
+.r .k{width:30px;font-weight:800;text-align:center}
+.r .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r .p{font-variant-numeric:tabular-nums;font-weight:700}
+.r.e{opacity:.4}
+.r.me{outline:1.5px solid var(--cyan)}
+.t1{padding:16px 14px;font-size:21px;color:#fff3c4;background:linear-gradient(100deg,rgba(255,196,0,.4),rgba(255,94,0,.16));border:2px solid #ffd54a;box-shadow:0 0 28px rgba(255,190,0,.6),inset 0 0 18px rgba(255,200,60,.25)}
+.t1 .k{font-size:30px;background:linear-gradient(#fff6b0,#ff9d00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.t1::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%);animation:sh 3.4s ease-in-out infinite}
+@keyframes sh{to{transform:translateX(120%)}}
+@media (prefers-reduced-motion:reduce){.t1::after{animation:none}}
+.t2{padding:12px 14px;font-size:18px;color:#eef4ff;background:linear-gradient(100deg,rgba(200,220,255,.26),rgba(120,150,210,.1));border:1.5px solid #cfe0ff;box-shadow:0 0 14px rgba(190,215,255,.4)}
+.t3{padding:10px 13px;font-size:16px;color:#ffe3cc;background:linear-gradient(100deg,rgba(217,138,78,.26),rgba(150,80,40,.1));border:1.5px solid #d98a4e;box-shadow:0 0 8px rgba(217,138,78,.3)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ov">
+ <div id="auth" class="scr" hidden>
+  <h1>NEON DRIFT</h1>
+  <div class="tabs"><button id="tN" class="on">สมัครใหม่</button><button id="tL">เข้าสู่ระบบ</button></div>
+  <div id="fN" class="f"><input id="nm" maxlength="12" placeholder="ตั้งชื่อผู้เล่น" autocomplete="off"><input id="pw" type="password" placeholder="ตั้งรหัส (อย่างน้อย 4 ตัว)" autocomplete="off"><input id="pw2" type="password" placeholder="ยืนยันรหัสอีกครั้ง" autocomplete="off"><p>จำรหัสไว้ให้ดี ลืมแล้วกู้คืนไม่ได้</p><button class="go" id="mk">สมัครและเริ่มเล่น</button></div>
+  <div id="fL" class="f" hidden><input id="nm2" maxlength="12" placeholder="ชื่อผู้เล่น" autocomplete="off"><input id="cd" type="password" placeholder="รหัสของคุณ" autocomplete="off"><button class="go" id="lg">เข้าเล่น</button></div>
+  <div id="codeBox" class="f" hidden><p>รหัสของคุณ</p><div id="cv"></div><p>จดหรือแคปหน้าจอไว้ รหัสนี้แสดงครั้งเดียว ใช้คู่กับชื่อเมื่อกลับมาเล่น</p><button class="go" id="cont">จดแล้ว เริ่มเลย</button></div>
+  <div id="msg"></div>
+ </div>
+ <div id="menu" class="scr" hidden>
+  <h1 id="ti">NEON DRIFT</h1><div id="sc"></div>
+  <button class="go" id="gb">เริ่มเล่น</button>
+  <div id="who"></div>
+  <p id="ds">แตะซ้าย/ขวาของจอเพื่อเลี้ยว กดค้างเพื่อดริฟต์ ยิ่งไถลกว้างและเร็วคะแนนยิ่งคูณ</p>
+  <ol id="lb"></ol>
+  <div id="note"></div>
+  <button class="lk" id="out">ออกจากระบบ</button>
+ </div>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const ov=$('ov'),ti=$('ti'),sc=$('sc'),gb=$('gb'),au=$('auth'),mn=$('menu'),lb=$('lb'),msg=$('msg'),note=$('note'),who=$('who');
+let W,H,DPR,S;
+function rs(){DPR=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;S=Math.min(W,H)/520}
+addEventListener('resize',rs);rs();
+
+const STEP=36;
+let pts,curv,hd,car,cam,skids,state='ready',score,combo,best=0,idx,t,shake,slip,sp,canRetry=true;
+
+function gen(){
+  const l=pts[pts.length-1];
+  curv+=(Math.random()-.5)*0.05;curv=Math.max(-.1,Math.min(.1,curv))*0.98;
+  hd+=curv;
+  pts.push({x:l.x+Math.cos(hd)*STEP,y:l.y+Math.sin(hd)*STEP});
+}
+function reset(){
+  pts=[{x:0,y:0}];curv=0;hd=-Math.PI/2;
+  for(let i=0;i<90;i++)gen();
+  car={x:0,y:0,h:-Math.PI/2,vx:0,vy:-280};
+  cam={x:0,y:0};skids=[];score=0;combo=1;idx=0;t=0;shake=0;slip=0;sp=280;
+}
+reset();
+
+// input
+let L=0,R=0;const ptr={};
+function setIn(){L=0;R=0;for(const k in ptr){if(ptr[k]<0)L=1;else R=1}}
+cv.addEventListener('pointerdown',e=>{ptr[e.pointerId]=e.clientX<W/2?-1:1;setIn()});
+const up=e=>{delete ptr[e.pointerId];setIn()};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+const keys={};
+addEventListener('keydown',e=>{keys[e.key]=1;if(me&&!mn.hidden&&e.key==='Enter')start()});
+addEventListener('keyup',e=>{keys[e.key]=0});
+function steerVal(){
+  let s=(R-L);
+  if(keys.ArrowLeft||keys.a)s-=1;if(keys.ArrowRight||keys.d)s+=1;
+  return Math.max(-1,Math.min(1,s));
+}
+gb.onclick=()=>start();
+function start(){
+  if(!canRetry||!me)return;
+  reset();state='play';ov.style.display='none';
+}
+function crash(){
+  state='over';shake=14;canRetry=false;
+  const s=Math.floor(score);
+  if(s>myBest){myBest=s;best=s;setD('scores',me.key,{name:me.name,best:s}).then(()=>{if(!db)watch()})}
+  setTimeout(()=>showMenu('หลุดโค้ง!','คะแนน '+s),500);
+  setTimeout(()=>{canRetry=true},900);
+}
+
+function sd(p,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  let u=((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1);
+  u=Math.max(0,Math.min(1,u));
+  return Math.hypot(p.x-a.x-u*dx,p.y-a.y-u*dy);
+}
+const rw=()=>Math.max(120,200-t*1.2);
+
+function update(dt){
+  t+=dt;
+  sp=Math.min(300+t*6,520);
+  const st=steerVal();
+  car.h+=st*2.3*dt;
+  const k=Math.min(1,(st?1.7:4.5)*dt);
+  car.vx+=(Math.cos(car.h)*sp-car.vx)*k;
+  car.vy+=(Math.sin(car.h)*sp-car.vy)*k;
+  car.x+=car.vx*dt;car.y+=car.vy*dt;
+  const va=Math.atan2(car.vy,car.vx);
+  let d=va-car.h;d=Math.atan2(Math.sin(d),Math.cos(d));
+  if(Math.abs(d)>0.85){car.h=va-Math.sign(d)*0.85;d=Math.sign(d)*0.85}
+  slip=Math.abs(d);
+
+  const drifting=st!==0&&slip>0.3;
+  if(drifting){
+    combo=Math.min(10,combo+dt*1.5);
+    score+=slip*sp*dt*0.06*combo;
+    const c=Math.cos(car.h),s=Math.sin(car.h);
+    for(const o of[-7,7])skids.push({x:car.x-c*12-s*o,y:car.y-s*12+c*o,a:1});
+    if(skids.length>360)skids.splice(0,skids.length-360);
+  }else combo=Math.max(1,combo-dt*4);
+  score+=sp*dt*0.02;
+
+  let bd=1e12;
+  for(let i=Math.max(0,idx-3);i<Math.min(pts.length,idx+25);i++){
+    const dd=(pts[i].x-car.x)**2+(pts[i].y-car.y)**2;
+    if(dd<bd){bd=dd;idx=i}
+  }
+  while(pts.length<idx+90)gen();
+  const i0=Math.max(0,idx-1);
+  const dist=Math.min(sd(car,pts[i0],pts[idx]),sd(car,pts[idx],pts[idx+1]));
+  if(dist>rw()/2+4)crash();
+}
+
+function path(a,b){
+  ctx.beginPath();ctx.moveTo(pts[a].x,pts[a].y);
+  for(let i=a+1;i<=b;i++)ctx.lineTo(pts[i].x,pts[i].y);
+}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#0b0d1a';ctx.fillRect(0,0,W,H);
+  const sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;
+  ctx.save();
+  ctx.translate(W/2+sx,H*0.62+sy);ctx.scale(S,S);ctx.translate(-cam.x,-cam.y);
+  const a=Math.max(0,idx-16),b=Math.min(pts.length-1,idx+45),w=rw();
+  ctx.lineJoin='round';ctx.lineCap='butt';
+  path(a,b);
+  ctx.setLineDash([]);ctx.lineWidth=w+18;ctx.strokeStyle='#27e1ff';ctx.stroke();
+  ctx.setLineDash([30,30]);ctx.strokeStyle='#ff3d81';ctx.stroke();
+  ctx.setLineDash([]);ctx.lineWidth=w;ctx.strokeStyle='#161a33';ctx.stroke();
+  ctx.setLineDash([14,22]);ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.25)';ctx.stroke();
+  ctx.setLineDash([]);
+  for(const p of skids){p.a=Math.max(0,p.a-0.004);ctx.fillStyle='rgba(255,255,255,'+(p.a*.35)+')';ctx.fillRect(p.x-1.5,p.y-1.5,3,3)}
+  ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.h);
+  ctx.shadowColor='#27e1ff';ctx.shadowBlur=16;
+  ctx.fillStyle='#27e1ff';ctx.fillRect(-17,-9,34,18);
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#0b0d1a';ctx.fillRect(-5,-6,11,12);
+  ctx.fillStyle='#fff';ctx.fillRect(14,-8,3,4);ctx.fillRect(14,4,3,4);
+  ctx.fillStyle='#ff3d81';ctx.fillRect(-17,-8,2,4);ctx.fillRect(-17,4,2,4);
+  ctx.restore();
+  ctx.restore();
+
+  // HUD
+  ctx.textBaseline='top';ctx.font='800 30px system-ui,sans-serif';ctx.textAlign='left';
+  ctx.fillStyle='#f4f6ff';ctx.fillText(Math.floor(score),16,14);
+  ctx.font='600 13px system-ui,sans-serif';ctx.textAlign='right';ctx.fillStyle='#9aa3d6';
+  ctx.fillText('BEST '+best,W-16,16);
+  ctx.fillText(Math.round(sp*0.4)+' km/h',W-16,34);
+  if(state==='play'&&combo>1.4){
+    ctx.textAlign='center';ctx.font='italic 800 34px system-ui,sans-serif';
+    ctx.fillStyle='#ff3d81';ctx.shadowColor='#ff3d81';ctx.shadowBlur=14;
+    ctx.fillText('DRIFT x'+Math.floor(combo),W/2,70);ctx.shadowBlur=0;
+  }
+}
+
+// ---------- accounts & leaderboard ----------
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let db=null,unsub=null,me=LS.get('nd_sess'),myBest=0,rows=[],pend=null;
+const OFF='โหมดในเครื่อง: ตารางนี้เห็นเฉพาะเครื่องคุณ (อันดับออนไลน์ต้องให้เจ้าของเกมแชร์สิทธิ์ผู้ร่วมใช้งานให้)';
+const say=t=>{msg.textContent=t||''};
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+const nkey=n=>'p'+hex(new TextEncoder().encode(n.trim().toLowerCase()));
+function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(6));return [...r].map(x=>a[x%a.length]).join('')}
+async function hsh(key,code){const s=key+':'+code.trim();try{return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))))}catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}}
+function goLocal(){db=null;if(unsub){unsub();unsub=null}note.textContent=OFF;watch()}
+async function getD(col,key){await ready;if(db){try{const s=await db.doc(col+'/'+key).get();return s.exists?s.data():null}catch(e){goLocal()}}return (LS.get('nd_'+col)||{})[key]||null}
+async function setD(col,key,d){await ready;if(db){try{await db.doc(col+'/'+key).set(d);return}catch(e){goLocal()}}const o=LS.get('nd_'+col)||{};o[key]=d;LS.set('nd_'+col,o)}
+function watch(){
+  if(unsub){unsub();unsub=null}
+  if(db){try{unsub=db.collection('scores').orderBy('best','desc').limit(10).onSnapshot(q=>{rows=q.docs.map(d=>({key:d.id,...d.data()}));renderLB()},()=>goLocal())}catch(e){goLocal()}return}
+  const o=LS.get('nd_scores')||{};
+  rows=Object.keys(o).map(k=>({key:k,...o[k]})).sort((a,b)=>b.best-a.best).slice(0,10);renderLB();
+}
+function renderLB(){
+  lb.textContent='';
+  for(let i=0;i<10;i++){
+    const r=rows[i],li=document.createElement('li');
+    li.className='r'+(i<3?' t'+(i+1):'')+(r?'':' e')+(r&&me&&r.key===me.key?' me':'');
+    const k=document.createElement('span');k.className='k';k.textContent=i+1;
+    const n=document.createElement('span');n.className='n';n.textContent=r?(i===0?'👑 ':'')+r.name:'ว่าง';
+    const p=document.createElement('span');p.className='p';p.textContent=r?r.best:'—';
+    li.append(k,n,p);lb.append(li);
+  }
+}
+function showAuth(){au.hidden=false;mn.hidden=true;ov.style.display='flex'}
+function showMenu(title,sub){
+  au.hidden=true;mn.hidden=false;ov.style.display='flex';
+  ti.textContent=title||'NEON DRIFT';sc.textContent=sub||'';
+  who.textContent='ผู้เล่น: '+me.name+'  |  สูงสุด '+myBest;
+  gb.textContent=title?'เล่นใหม่':'เริ่มเล่น';
+  ov.scrollTop=0;
+}
+async function enter(m){
+  me=m;LS.set('nd_sess',m);
+  const s=await getD('scores',m.key);myBest=s?+s.best||0:0;best=myBest;showMenu();
+}
+function tab(l){$('fN').hidden=!!l;$('fL').hidden=!l;$('codeBox').hidden=true;$('tN').classList.toggle('on',!l);$('tL').classList.toggle('on',!!l);say('')}
+$('tN').onclick=()=>tab(0);$('tL').onclick=()=>tab(1);
+$('mk').onclick=async()=>{
+  const name=$('nm').value.trim().slice(0,12);if(!name)return say('ใส่ชื่อก่อน');const pw=$('pw').value;if(pw.length<4)return say('รหัสต้องยาวอย่างน้อย 4 ตัว');if(pw!==$('pw2').value)return say('รหัสสองช่องไม่ตรงกัน');
+  const key=nkey(name);say('กำลังตรวจสอบ...');
+  if(await getD('players',key))return say('ชื่อนี้มีคนใช้แล้ว ลองชื่ออื่น');
+  await setD('players',key,{name,h:await hsh(key,pw)});
+  say('');$('pw').value='';$('pw2').value='';enter({name,key});
+};
+$('cont').onclick=()=>{$('codeBox').hidden=true;enter(pend)};
+$('lg').onclick=async()=>{
+  const name=$('nm2').value.trim(),code=$('cd').value;if(!name||!code)return say('ใส่ชื่อและรหัส');
+  const key=nkey(name);say('กำลังตรวจสอบ...');
+  const p=await getD('players',key);
+  if(!p||p.h!==await hsh(key,code))return say('ชื่อหรือรหัสไม่ถูกต้อง');
+  say('');enter({name:p.name,key});
+};
+$('out').onclick=()=>{me=null;LS.set('nd_sess',null);tab(0);showAuth()};
+const ready=(async()=>{
+  try{
+    if(window.claude&&claude.use){
+      const to=new Promise(r=>setTimeout(()=>r(null),4000));
+      const d=await Promise.race([claude.use('db'),to]);
+      if(d){
+        const u=await Promise.race([claude.use('user'),to]);let cw=null;
+        try{cw=u?await u.can('data.write'):null}catch(e){}
+        if(cw!==false)db=d;
+      }
+    }
+  }catch(e){}
+  if(!db)note.textContent=OFF;
+  watch();
+})();
+ready.then(()=>{me?enter(me):showAuth()});
+
+let last=0;
+function loop(ts){
+  const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
+  if(state==='play')update(dt);
+  cam.x+=(car.x+car.vx*.3-cam.x)*Math.min(1,dt*6);
+  cam.y+=(car.y+car.vy*.3-cam.y)*Math.min(1,dt*6);
+  shake*=0.9;if(shake<.3)shake=0;
+  draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
