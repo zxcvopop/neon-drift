@@ -277,7 +277,8 @@ watch();
 me?enter(me):showAuth();
 
 let cheatFlag=LS.get('nd_c')!==0,tapN=0,tapT=0;
-const isNick=()=>!!(me&&me.name.trim().toLowerCase()==='nick');
+const VIP=['nick','อ้อม'];
+const isNick=()=>!!(me&&VIP.includes(me.name.trim().toLowerCase()));
 const cheatOn=()=>isNick()&&cheatFlag;
 who.addEventListener('click',()=>{
   if(!isNick())return;
