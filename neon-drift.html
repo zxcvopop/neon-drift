@@ -112,7 +112,7 @@ function start(){
 function crash(){
   state='over';shake=14;canRetry=false;
   const s=Math.floor(score);
-  if(s>myBest){myBest=s;best=s;setD('scores',me.key,{name:me.name,best:s}).then(()=>{if(!db)watch()})}
+  if(s>myBest){myBest=s;best=s;setD('scores',me.key,{name:me.name,best:s}).then(()=>{watch()})}
   setTimeout(()=>showMenu('หลุดโค้ง!','คะแนน '+s),500);
   setTimeout(()=>{canRetry=true},900);
 }
@@ -204,21 +204,33 @@ function draw(){
 
 // ---------- accounts & leaderboard ----------
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let db=null,unsub=null,me=LS.get('nd_sess'),myBest=0,rows=[],pend=null;
-const OFF='โหมดในเครื่อง: ตารางนี้เห็นเฉพาะเครื่องคุณ (อันดับออนไลน์ต้องให้เจ้าของเกมแชร์สิทธิ์ผู้ร่วมใช้งานให้)';
+let me=LS.get('nd_sess'),myBest=0,rows=[],pend=null;
+const OFF='เชื่อมต่อตารางกลางไม่ได้ ตอนนี้ใช้ตารางในเครื่องนี้แทน';
 const say=t=>{msg.textContent=t||''};
 const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
 const nkey=n=>'p'+hex(new TextEncoder().encode(n.trim().toLowerCase()));
 function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(6));return [...r].map(x=>a[x%a.length]).join('')}
 async function hsh(key,code){const s=key+':'+code.trim();try{return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))))}catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}}
-function goLocal(){db=null;if(unsub){unsub();unsub=null}note.textContent=OFF;watch()}
-async function getD(col,key){await ready;if(db){try{const s=await db.doc(col+'/'+key).get();return s.exists?s.data():null}catch(e){goLocal()}}return (LS.get('nd_'+col)||{})[key]||null}
-async function setD(col,key,d){await ready;if(db){try{await db.doc(col+'/'+key).set(d);return}catch(e){goLocal()}}const o=LS.get('nd_'+col)||{};o[key]=d;LS.set('nd_'+col,o)}
-function watch(){
-  if(unsub){unsub();unsub=null}
-  if(db){try{unsub=db.collection('scores').orderBy('best','desc').limit(10).onSnapshot(q=>{rows=q.docs.map(d=>({key:d.id,...d.data()}));renderLB()},()=>goLocal())}catch(e){goLocal()}return}
-  const o=LS.get('nd_scores')||{};
-  rows=Object.keys(o).map(k=>({key:k,...o[k]})).sort((a,b)=>b.best-a.best).slice(0,10);renderLB();
+const FB='https://neon-drift-931a4-default-rtdb.asia-southeast1.firebasedatabase.app';
+let online=true,poll=null;
+function goLocal(){online=false;note.textContent=OFF;watch()}
+async function getD(col,key){
+  if(online){try{const r=await fetch(FB+'/'+col+'/'+key+'.json');if(!r.ok)throw 0;return await r.json()}catch(e){goLocal()}}
+  return (LS.get('nd_'+col)||{})[key]||null;
+}
+async function setD(col,key,d){
+  if(online){try{const r=await fetch(FB+'/'+col+'/'+key+'.json',{method:'PUT',body:JSON.stringify(d)});if(!r.ok)throw 0;return}catch(e){goLocal()}}
+  const o=LS.get('nd_'+col)||{};o[key]=d;LS.set('nd_'+col,o);
+}
+async function watch(){
+  clearTimeout(poll);
+  if(online&&state==='play'){poll=setTimeout(watch,5000);return}
+  let o;
+  if(online){try{const r=await fetch(FB+'/scores.json');if(!r.ok)throw 0;o=await r.json()||{}}catch(e){goLocal();return}}
+  else o=LS.get('nd_scores')||{};
+  rows=Object.keys(o).map(k=>({key:k,...o[k]})).filter(r=>r.name).sort((a,b)=>b.best-a.best).slice(0,10);
+  renderLB();
+  if(online)poll=setTimeout(watch,5000);
 }
 function renderLB(){
   lb.textContent='';
@@ -261,22 +273,8 @@ $('lg').onclick=async()=>{
   say('');enter({name:p.name,key});
 };
 $('out').onclick=()=>{me=null;LS.set('nd_sess',null);tab(0);showAuth()};
-const ready=(async()=>{
-  try{
-    if(window.claude&&claude.use){
-      const to=new Promise(r=>setTimeout(()=>r(null),4000));
-      const d=await Promise.race([claude.use('db'),to]);
-      if(d){
-        const u=await Promise.race([claude.use('user'),to]);let cw=null;
-        try{cw=u?await u.can('data.write'):null}catch(e){}
-        if(cw!==false)db=d;
-      }
-    }
-  }catch(e){}
-  if(!db)note.textContent=OFF;
-  watch();
-})();
-ready.then(()=>{me?enter(me):showAuth()});
+watch();
+me?enter(me):showAuth();
 
 let last=0;
 function loop(ts){
