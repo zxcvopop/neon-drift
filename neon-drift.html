@@ -65,7 +65,7 @@ input{width:100%;box-sizing:border-box;padding:13px 16px;border-radius:12px;bord
   <a id="sg" href="https://www.youtube.com/results?search_query=MURDER+PLOT" target="_blank" rel="noopener" style="color:#27e1ff;font-size:13px;text-decoration:underline">🎧 ฟังเพลงประจำเกม: MURDER PLOT</a>
   <button class="lk" id="pk">🎵 เลือกเพลงจากเครื่องของคุณ</button><input type="file" id="pf" accept="audio/*" hidden>
   <button class="lk" id="pr" hidden>↩ กลับไปใช้เพลงของเกม</button>
-  <button class="lk" id="mu">🔊 เสียงเพลง: เปิด</button>
+  <button class="lk" id="mu">🔊 เสียง: เปิด</button>
   <button class="lk" id="out">ออกจากระบบ</button>
  </div>
 </div>
@@ -114,7 +114,7 @@ function start(){
   reset();level=0;flash=0;bannerT=0;state='play';ov.style.display='none';playMusic();
 }
 function crash(){
-  state='over';shake=14;canRetry=false;
+  state='over';shake=14;canRetry=false;taunt();sayDie();
   const s=Math.floor(score);
   if(s>myBest){myBest=s;best=s;setD('scores',me.key,{name:me.name,best:s}).then(()=>{watch()})}
   setTimeout(()=>showMenu('หลุดโค้ง!','คะแนน '+s),500);
@@ -486,7 +486,7 @@ let level=0,flash=0,bannerT=0;
 let trailOn=false;
 let muted=LS.get('nd_m')===1,bgmOn=false;
 const mu=$('mu');
-function muLbl(){mu.textContent=muted?'🔇 เสียงเพลง: ปิด':'🔊 เสียงเพลง: เปิด'}
+function muLbl(){mu.textContent=muted?'🔇 เสียง: ปิด':'🔊 เสียง: เปิด'}
 muLbl();
 let AC=null,mg=null,ib=null,NB=null,timer=null,nextT=0,stp=0;
 const BPM=150,SP=60/BPM/4;
@@ -564,6 +564,18 @@ function startMusic(){
     bgmOn=true;
   }catch(e){}
 }
+function sayDie(){
+  if(muted)return;
+  try{
+    const ss=window.speechSynthesis;if(!ss)return;
+    ss.cancel();
+    const u=new SpeechSynthesisUtterance('ไอ้พวกกาก');
+    u.lang='th-TH';u.rate=1;u.pitch=1.15;u.volume=1;
+    const v=ss.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith('th'));
+    if(v)u.voice=v;
+    ss.speak(u);
+  }catch(e){}
+}
 function stopMusic(){if(timer){clearInterval(timer);timer=null}if(uAudio)uAudio.pause()}
 function playMusic(){startMusic()}
 let uAudio=null;
@@ -590,6 +602,35 @@ pr.onclick=()=>{
 loadF().then(f=>{if(f)useF(f)});
 mu.onclick=()=>{muted=!muted;LS.set('nd_m',muted?1:0);muLbl();if(muted)stopMusic();else startMusic()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else if(bgmOn&&!muted)startMusic()});
+function vowelSeg(t,dur,f0a,f0b,fa,fb,vol){
+  const o=AC.createOscillator();o.type='sawtooth';
+  o.frequency.setValueAtTime(f0a,t);o.frequency.linearRampToValueAtTime(f0b,t+dur);
+  const out=AC.createGain();
+  out.gain.setValueAtTime(.0001,t);out.gain.linearRampToValueAtTime(vol,t+.02);
+  out.gain.setValueAtTime(vol,t+dur-.04);out.gain.linearRampToValueAtTime(.0001,t+dur);
+  for(let i=0;i<3;i++){
+    const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=[8,10,12][i];
+    f.frequency.setValueAtTime(fa[i],t);f.frequency.linearRampToValueAtTime(fb[i],t+dur);
+    const gn=AC.createGain();gn.gain.value=[1,.6,.3][i];
+    o.connect(f);f.connect(gn);gn.connect(out);
+  }
+  out.connect(mg);o.start(t);o.stop(t+dur+.02);
+}
+function taunt(){
+  if(muted)return;
+  try{
+    ensureAC();if(AC.state==='suspended')AC.resume();
+    const t=AC.currentTime+.03;
+    const A=[800,1200,2500],I=[300,2300,3000],U=[350,850,2400],AA=[750,1150,2500];
+    vowelSeg(t,.22,210,150,A,I,2.4);
+    noise(t+.27,.04,600,'lowpass',.5);
+    vowelSeg(t+.29,.26,175,135,U,AA,2.4);
+    noise(t+.55,.035,2200,'bandpass',.45);
+    noise(t+.66,.035,2000,'bandpass',.5);
+    vowelSeg(t+.69,.36,125,95,AA,AA,2.6);
+    noise(t+1.05,.04,2200,'bandpass',.5);
+  }catch(e){}
+}
 let last=0;
 function loop(ts){
   const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
