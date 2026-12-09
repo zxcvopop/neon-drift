@@ -28,6 +28,17 @@ input{width:100%;box-sizing:border-box;padding:13px 16px;border-radius:12px;bord
 #sc{font-size:22px;font-weight:700}
 #who,#note,#ds{font-size:13px;color:#9aa3d6;line-height:1.5;margin:0}
 .lk{background:none;color:#9aa3d6;text-decoration:underline;font-size:13px}
+#cdw{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:4px}
+#cdw .cl{font-size:14px;font-weight:700;letter-spacing:.5px;color:#fff;text-shadow:0 0 12px var(--c1)}
+#cdw .bx{display:flex;gap:8px;justify-content:center}
+#cdw .u{min-width:62px;padding:8px 4px 6px;border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border:2px solid var(--c1);box-shadow:0 0 16px var(--c1),inset 0 0 14px rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;gap:2px}
+#cdw .u b{font:italic 800 30px/1 ui-monospace,monospace;color:#fff;text-shadow:0 0 12px var(--c1),0 0 26px var(--c2);font-variant-numeric:tabular-nums}
+#cdw .u i{font-style:normal;font-size:11px;color:var(--c1);letter-spacing:1px}
+#cdw .u.s{border-color:var(--c2);box-shadow:0 0 16px var(--c2),inset 0 0 14px rgba(255,255,255,.06);animation:cdp 1s ease-in-out infinite}
+#cdw .u.s i{color:var(--c2)}
+#cdw .nt{font-size:12px;color:#ffd7ea}
+@keyframes cdp{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#cdw .u.s{animation:none}}
 #lb{list-style:none;margin:6px 0 0;padding:8px 10px 14px;box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:7px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .r{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14px;color:#aab3e0;position:relative;overflow:hidden;text-align:left}
 .r .k{min-width:30px;font-weight:800;text-align:center}
@@ -50,6 +61,7 @@ input{width:100%;box-sizing:border-box;padding:13px 16px;border-radius:12px;bord
 </style>
 </head>
 <body>
+
 <canvas id="c"></canvas>
 <div id="ov">
  <div id="auth" class="scr" hidden>
@@ -65,7 +77,8 @@ input{width:100%;box-sizing:border-box;padding:13px 16px;border-radius:12px;bord
   <button class="go" id="gb">เริ่มเล่น</button>
   <div id="who"></div>
   <p id="ds">แตะซ้าย/ขวาของจอเพื่อเลี้ยว กดค้างเพื่อดริฟต์ ยิ่งไถลกว้างและเร็วคะแนนยิ่งคูณ</p>
-  <div class="tabs" id="lt"><button id="lt0" class="on">ตลอดกาล</button><button id="lt1">สัปดาห์นี้</button></div>
+  <div class="tabs" id="lt"><button id="lt0" class="on">รายปี</button><button id="lt1">สัปดาห์นี้</button></div>
+  <div id="cdw"></div>
   <ol id="lb"></ol>
   <div id="note"></div>
   <button class="lk" id="sh" style="color:#27e1ff">📤 แชร์คะแนน</button>
@@ -141,7 +154,7 @@ function finish(title,die){
   if(die){shake=14;taunt();vib([120,60,200])}
   const s=Math.floor(score);lastScore=s;
   if(s>myBest){myBest=s;best=s;setD('scores',me.key,{name:me.name,best:s}).then(()=>{watch()})}
-  if(s>0)saveWeekly(s);
+  if(s>0){saveWeekly(s);saveYearly(s)}
   setTimeout(()=>showMenu(title,'คะแนน '+s),die?500:0);
   setTimeout(()=>{canRetry=true},900);
 }
@@ -485,7 +498,7 @@ const nkey=n=>'p'+hex(new TextEncoder().encode(n.trim().toLowerCase()));
 function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(6));return [...r].map(x=>a[x%a.length]).join('')}
 async function hsh(key,code){const s=key+':'+code.trim();try{return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))))}catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}}
 const FB='https://neon-drift-931a4-default-rtdb.asia-southeast1.firebasedatabase.app';
-let online=true,poll=null;
+let online=true,poll=null,subCol=null;
 function goLocal(){online=false;note.textContent=OFF;watch()}
 async function getD(col,key){
   if(online){try{const r=await fetch(FB+'/'+col+'/'+key+'.json');if(!r.ok)throw 0;return await r.json()}catch(e){goLocal()}}
@@ -795,7 +808,28 @@ function weekId(){
   const d=new Date(),k=(d.getDay()+6)%7,m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-k);
   return m.getFullYear()+'-'+(m.getMonth()+1)+'-'+m.getDate();
 }
-function lbCol(){return lbMode?'scoresW/'+weekId():'scores'}
+function lbCol(){return lbMode?'scoresW/'+weekId():'scoresY/'+new Date().getFullYear()}
+async function saveYearly(s){
+  if(!me)return;
+  const col='scoresY/'+new Date().getFullYear(),cur=await getD(col,me.key);
+  if(!cur||s>(+cur.best||0)){await setD(col,me.key,{name:me.name,best:s});if(!lbMode)watch()}
+}
+function resetAt(){
+  const d=new Date();
+  if(lbMode){const k=(d.getDay()+6)%7;return new Date(d.getFullYear(),d.getMonth(),d.getDate()-k+7)}
+  return new Date(d.getFullYear()+1,0,1);
+}
+function tickCd(){
+  const el=$('cdw');if(!el)return;
+  if(subCol&&subCol!==lbCol()){watch()}
+  let ms=Math.max(0,resetAt()-Date.now()),dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.floor(ms%36e5/6e4),ss=Math.floor(ms%6e4/1e3);
+  const yr=new Date().getFullYear()+543,two=n=>String(n).padStart(2,'0');
+  el.style.setProperty('--c1',lbMode?'#27e1ff':'#ffd23d');el.style.setProperty('--c2',lbMode?'#b66bff':'#ff3d81');
+  el.innerHTML='<div class="cl">'+(lbMode?'⏳ ตารางสัปดาห์นี้รีเซ็ตใน':'🎆 ตารางปี '+yr+' จะรีเซ็ตใน')+'</div>'
+   +'<div class="bx"><div class="u"><b>'+dd+'</b><i>วัน</i></div><div class="u"><b>'+two(hh)+'</b><i>ชั่วโมง</i></div><div class="u"><b>'+two(mm)+'</b><i>นาที</i></div><div class="u s"><b>'+two(ss)+'</b><i>วินาที</i></div></div>'
+   +(lbMode?'':'<div class="nt">ใกล้สิ้นปีแล้ว รีบไล่อันดับ!</div>');
+}
+setInterval(tickCd,1000);tickCd();
 async function saveWeekly(s){
   if(!me)return;
   const col='scoresW/'+weekId(),cur=await getD(col,me.key);
@@ -803,7 +837,7 @@ async function saveWeekly(s){
 }
 function setLb(m){
   lbMode=m;$('lt0').classList.toggle('on',!m);$('lt1').classList.toggle('on',!!m);
-  rows=[];renderLB();watch();
+  rows=[];renderLB();watch();tickCd();
 }
 $('lt0').onclick=()=>setLb(0);$('lt1').onclick=()=>setLb(1);
 let last=0;
@@ -824,5 +858,6 @@ function loop(ts){
 }
 requestAnimationFrame(loop);
 </script>
+
 </body>
 </html>
